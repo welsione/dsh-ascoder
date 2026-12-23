@@ -6217,7 +6217,6 @@ window.__ModuleLoader__.load({
       '选择代码目录',         // 输入区目录选择器：项目已由侧栏决定
       '账号菜单',            // DSH 账号入口（设置改从品牌入口进）
       '打开右侧边栏', '收起右侧边栏', '新标签页', '分栏', '全屏',
-      '添加文件或调用指令',    // 附件/命令已禁用，按钮无实际功能
     ]
     /** 文本节点遍历的开销保护。 */
     var COPY_PATCH_MAX_NODES = 4000
@@ -6576,6 +6575,41 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** 输入框命令菜单白名单：只保留「文件」(file) 与「压缩」(compact)。 */
+    var ALLOWED_COMMAND_NAMES = { file: true, compact: true }
+
+    /**
+     * 过滤宿主 ui-commands 的候选列表，`+` 与 `/` 菜单都只显示白名单内的两项。
+     * 包装 commandUi 实例的 candidates 方法；服务或方法缺失时安静跳过。
+     */
+    function installCommandMenuFilter(ctx) {
+      if (!ctx || typeof ctx.inject !== 'function') return
+      ctx.inject(['commandUi'], function (scope) {
+        var commandUi = scope.commandUi
+        if (!commandUi || typeof commandUi.candidates !== 'function') return
+        if (commandUi.__ascoderMenuFiltered === true) return
+        var original = commandUi.candidates
+        var filtered = function (session, request) {
+          return Promise.resolve(original.call(commandUi, session, request)).then(function (rows) {
+            if (!Array.isArray(rows)) return rows
+            return rows.filter(function (row) {
+              return !!row && ALLOWED_COMMAND_NAMES[row.name] === true
+            })
+          })
+        }
+        commandUi.candidates = filtered
+        commandUi.__ascoderMenuFiltered = true
+        if (typeof scope.effect === 'function') {
+          scope.effect(function () {
+            return function () {
+              if (commandUi.candidates === filtered) commandUi.candidates = original
+              commandUi.__ascoderMenuFiltered = false
+            }
+          }, 'dsh-ascoder: filter command menu')
+        }
+      })
+    }
+
     /** 客户端入口：品牌插槽 + 项目管理设置分区 + 文档外壳。 */
     function apply(ctx) {
       pluginContext = ctx
@@ -6585,6 +6619,7 @@ window.__ModuleLoader__.load({
       ensureStyle(BRAND_STYLE_ID, BRAND_CSS, 'dsh-ascoder')
       applyDocumentChrome()
       installCopyPatch()
+      installCommandMenuFilter(ctx)
 
       ctx.slots.inject('sidebar.brand.mark', function () {
         return ctx.slots.register({ name: 'sidebar.brand.mark' }, AscoderMark)

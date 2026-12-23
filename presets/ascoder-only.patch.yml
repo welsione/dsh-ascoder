@@ -48,9 +48,10 @@
 - { id: ui-settings-web-search, disabled: true }
 - { id: ui-shortcuts, disabled: true }
 - { id: entry-customization, disabled: true }
-# 依赖回填：这两个页面依赖已隐藏的轨迹/预设模块，一并隐藏
-- { id: ui-attachment, disabled: true }
+# 依赖回填：该页面依赖已隐藏的预设模块，一并隐藏
 - { id: ui-settings-plugin-inventory, disabled: true }
+# 附件 UI 保持启用（ui-attachment）：它负责输入框的草稿附件栏（图片/文件）、
+# 拖放遮罩与消息图片画廊；不要随轨迹/预设模块一起隐藏，否则无法上传和查看图片。
 # 右栏 tab 叶子插件：各自依赖已裁剪的宿主能力（webTerminals/fs/browser），单独隐藏
 - { id: ui-sidebar-terminal, disabled: true }
 - { id: ui-sidebar-files, disabled: true }
